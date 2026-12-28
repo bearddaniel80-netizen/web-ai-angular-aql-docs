@@ -1,0 +1,29 @@
+# framework
+fastapi
+
+# prod server
+uvicorn[standard]
+
+# file upload / download storage
+minio
+
+# cache layer
+redis
+
+# oauth for mcp
+pyjwt[crypto]
+
+# ai integration
+langgraph>=1.3
+langgraph-checkpoint-redis
+mcp>=2
+
+# Deps from aql, aql_link, and compliance
+# console pretty print
+rich
+
+# used for CLI functions
+typer
+
+# used to make aegis whl file
+build
