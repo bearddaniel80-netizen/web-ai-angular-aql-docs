@@ -53,7 +53,7 @@ def get_token():
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     status, headers, page = send(f"{BASE}/auth?" + urllib.parse.urlencode({
         "client_id": CLIENT, "response_type": "code", "redirect_uri": REDIRECT,
-        "scope": "tickets:read", "state": secrets.token_urlsafe(16),
+        "scope": "docs:read", "state": secrets.token_urlsafe(16),
         "code_challenge": challenge, "code_challenge_method": "S256",
     }))
     form = re.search(r'<form[^>]*id="kc-form-login"[^>]*action="([^"]+)"', page)

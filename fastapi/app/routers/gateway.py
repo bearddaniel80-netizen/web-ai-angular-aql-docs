@@ -117,4 +117,4 @@ async def recover(thread_id: str) -> dict | None:
     if question is None:
         return None
     await db.delete(f"rag:retry:{thread}", f"rag:dedupe:{thread}:{digest(question)}")
-    return await ask(question, thread_id)
+    return {**await ask(question, thread_id), "question": question}

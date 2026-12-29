@@ -10,6 +10,9 @@ minio
 # cache layer
 redis
 
+# Postgres drivers
+psycopg[binary]
+
 # oauth for mcp
 pyjwt[crypto]
 

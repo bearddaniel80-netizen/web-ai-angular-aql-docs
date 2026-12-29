@@ -98,6 +98,9 @@ if (process.env.RAG_ENABLED === "true") {
       next(error);
     }
   });
+  app.get("/api/rag/history",
+    forwardFastapi("/api/rag/history")
+  );
 }
 app.listen(4000, "0.0.0.0", () => {
   console.log("Server listening on port 4000");

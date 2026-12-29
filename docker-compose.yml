@@ -147,20 +147,31 @@ services:
   # ==========================================================
 
   fastapi:
-    <<: [ *secrets-default, *private-network ]
+    <<: *private-network
     build:
       context: ./fastapi
       target: ${TARGET}
     volumes:
       - rag_cache:/cache
+      - pg_ca:/certs:ro
     ports:
       - "127.0.0.1:8000:8000"   # for MCP clients on this machine
 
     depends_on:
       minio-init:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
       ollama-init:
         condition: service_completed_successfully
+
+    secrets:
+      - fastapi_internal_key
+      - minio_app_user
+      - minio_app_password
+      - postgres_root_password
 
     healthcheck:
       test:
@@ -185,6 +196,8 @@ services:
       OAUTH_ISSUER: http://localhost:8081/realms/aql
       OAUTH_JWKS_URL: http://keycloak:8080/realms/aql/protocol/openid-connect/certs
       MCP_RESOURCE_URL: http://localhost:8000/mcp
+      PGHOST: postgres
+      AUDIT_TZ: America/New_York
   
   # ==========================================================
   # REDIS
@@ -298,7 +311,27 @@ services:
     environment:
       OLLAMA_HOST: ${OLLAMA_HOST}
     entrypoint: ["/bin/sh", "-c", "ollama pull nomic-embed-text && ollama pull llama3.2 && ollama pull llama3.2:1b"]
-
+  
+  # ==========================================================
+  # POSTGRES
+  #
+  # SSL Enabled
+  # Used to track audit history from mcp server
+  # Completely private.
+  # ==========================================================
+  postgres:
+      <<: *private-network
+      build: ./postgres
+      environment:
+        POSTGRES_USER: aql
+        POSTGRES_DB: aql
+        POSTGRES_PASSWORD_FILE: /run/secrets/postgres_root_password
+      secrets: [postgres_root_password]
+      volumes: [pg_ca:/ca, pg_data:/var/lib/postgresql/data]
+      healthcheck:
+        test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "aql"]
+        interval: 5s
+        retries: 20
   # ==========================================================
   # PLAYWRIGHT
   #
@@ -357,6 +390,8 @@ volumes:
   caddy_config:
   minio_data:
   ollama_data:
+  pg_ca:
+  pg_data:
   rag_cache:
 
     # ============================================================
@@ -377,3 +412,5 @@ secrets:
     file: ./secrets/minio_root_password.txt
   minio_root_user:
     file: ./secrets/minio_root_user.txt
+  postgres_root_password:
+    file: ./secrets/postgres_root_password.txt

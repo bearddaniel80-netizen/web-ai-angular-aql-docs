@@ -26,6 +26,10 @@ RUN git clone --depth=1 https://${GIT_BASE}/typescript-angular-lib.git /angular-
 
 WORKDIR /build
 
+RUN cp -R /angular-lib/dialogs .
+
+RUN cp -R /angular-lib/dynamic-table .
+
 RUN cp -R /angular-lib/carousel .
 
 RUN cp -R /angular-lib/navigation .
