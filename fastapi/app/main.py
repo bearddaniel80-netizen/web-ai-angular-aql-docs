@@ -62,5 +62,5 @@ async def get_file(
     return HTMLResponse(content=html)
 
 if os.environ.get("RAG_ENABLED") == "true":
-    from .routers.ai import install
+    from .routers.ask import install
     install(app)

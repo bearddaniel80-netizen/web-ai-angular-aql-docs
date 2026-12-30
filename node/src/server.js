@@ -1,6 +1,6 @@
 import express from "express";
 import cors from "cors";
-import { post_fastapi } from "./utils/fastapi.js";
+import { post_fastapi, delete_fastapi } from "./utils/fastapi.js";
 import { forwardFastapi } from "./middleware/forewardFastapi.js";
 import { upload, upload_to_fastapi } from "./utils/fastapi.js";
 
@@ -101,6 +101,17 @@ if (process.env.RAG_ENABLED === "true") {
   app.get("/api/rag/history",
     forwardFastapi("/api/rag/history")
   );
+  app.delete("/api/rag/history", async (req, res, next) => {
+    try {
+      const result = await delete_fastapi("/api/rag/history");
+      if (result.ok) {
+        return res.status(200).end(); // always end the response
+      }
+      res.status(result.status).json(result.data);
+    } catch (error) {
+      next(error);
+    }
+  });
 }
 app.listen(4000, "0.0.0.0", () => {
   console.log("Server listening on port 4000");

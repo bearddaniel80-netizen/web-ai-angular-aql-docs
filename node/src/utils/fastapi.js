@@ -92,6 +92,41 @@ export async function post_fastapi(
 
   return parseResponse(response);
 }
+export async function delete_fastapi(
+  path,
+  {
+    body,
+    headers = {},
+  } = {}
+) {
+  const response = await fetch(
+    `${FASTAPI_URL}${path}`,
+    {
+      method: "DELETE",
+
+      headers: {
+        "X-Internal-Key": FASTAPI_INTERNAL_KEY,
+        "Accept": "application/json",
+
+        ...(body !== undefined
+          ? {
+              "Content-Type": "application/json",
+            }
+          : {}),
+
+        ...headers,
+      },
+
+      ...(body !== undefined
+        ? {
+            body: JSON.stringify(body),
+          }
+        : {}),
+    }
+  );
+
+  return parseResponse(response);
+}
 export async function upload_to_fastapi(
   path,
   file,

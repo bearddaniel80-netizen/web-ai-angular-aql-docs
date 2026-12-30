@@ -14,6 +14,7 @@ import { HtmlFragment } from '../views/html-fragment';
 interface AskResponse {
   answer: string;
   sources: string[];
+  citations?: { exact_quote: string; source_id: string }[];
 }
 
 @Component({
@@ -40,6 +41,9 @@ interface AskResponse {
         <p>{{ error() }}</p>
       } @else if (result(); as r) {
         <p style="white-space: pre-wrap">{{ r.answer }}</p>
+        @for (c of r.citations; track $index) {
+          <blockquote>“{{ c.exact_quote }}” <small>{{ c.source_id }}</small></blockquote>
+        }
         @if (r.sources.length) {
           <small>Sources: {{ r.sources.join(', ') }}</small>
         }
@@ -49,6 +53,10 @@ interface AskResponse {
     @if (historyError()) {
       <p>{{ historyError() }}</p>
     } @else if (history(); as h) {
+      <button matButton="outlined" type="button"
+        [disabled]="clearing() || !h.results.length" (click)="clearHistory()">
+        {{ clearing() ? 'Clearing…' : 'Clear' }}
+      </button>
       <app-dynamic-table caption="Search History" [columns]="h.columns" [rows]="h.results" />
     }
   `,
@@ -92,6 +100,8 @@ export class DocumentationPage {
   protected readonly history = signal<QueryResults | null>(null);
   protected readonly historyError = signal('');
 
+  protected readonly clearing = signal(false);
+
   constructor() {
     void this.loadHistory();
   }
@@ -102,6 +112,20 @@ export class DocumentationPage {
       this.historyError.set('');
     } catch (error) {
       this.historyError.set(errorMessage(error));
+    }
+  }
+
+  protected async clearHistory(): Promise<void> {
+    if (!confirm('Clear the search history?')) return;
+
+    this.clearing.set(true);
+    try {
+      await firstValueFrom(this.http.delete('/api/rag/history'));
+      await this.loadHistory();
+    } catch (error) {
+      this.historyError.set(errorMessage(error));
+    } finally {
+      this.clearing.set(false);
     }
   }
 
