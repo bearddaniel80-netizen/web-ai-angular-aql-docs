@@ -329,7 +329,7 @@ services:
         POSTGRES_DB: aql
         POSTGRES_PASSWORD_FILE: /run/secrets/postgres_root_password
       secrets: [postgres_root_password]
-      volumes: [pg_ca:/ca, ./postgres/data:/var/lib/postgresql/data]
+      volumes: [pg_ca:/ca, pg_data:/var/lib/postgresql/data]
       healthcheck:
         test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "aql"]
         interval: 5s
