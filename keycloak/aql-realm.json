@@ -1,6 +1,30 @@
 {
   "realm": "aql",
   "enabled": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "guest",
+        "description": "Read-only guest"
+      },
+      {
+        "name": "reader",
+        "description": "docs:read"
+      },
+      {
+        "name": "writer",
+        "description": "docs:read docs:write"
+      },
+      {
+        "name": "user",
+        "description": "Standard user"
+      },
+      {
+        "name": "admin",
+        "description": "Administrator"
+      }
+    ]
+  },
   "clientScopes": [
     {
       "name": "docs:read",
@@ -36,6 +60,35 @@
             "jsonType.label": "String",
             "access.token.claim": "true"
           }
+        },
+        {
+          "name": "minio-policy",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "policy",
+            "claim.value": "uploads-policy",
+            "jsonType.label": "String",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "docs:write",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-write",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "http://localhost:8000/mcp",
+            "access.token.claim": "true"
+          }
         }
       ]
     }
@@ -45,7 +98,6 @@
       "clientId": "aql-mcp-client",
       "publicClient": true,
       "standardFlowEnabled": true,
-      "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "fullScopeAllowed": false,
       "redirectUris": [
@@ -56,18 +108,68 @@
       },
       "defaultClientScopes": [],
       "optionalClientScopes": [
-        "docs:read"
+        "docs:read",
+        "docs:write"
+      ]
+    },
+    {
+      "clientId": "aql-web",
+      "name": "AQL Docs SPA",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "http://localhost:5173/*",
+        "http://127.0.0.1:5173/*"
+      ],
+      "webOrigins": [
+        "https://localhost",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [],
+      "optionalClientScopes": [
+        "docs:read",
+        "docs:write"
       ]
     }
   ],
   "users": [
     {
+      "username": "admin",
+      "enabled": true,
+      "email": "admin@aql.local",
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "User",
+      "realmRoles": [
+        "admin",
+        "user",
+        "writer"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin",
+          "temporary": false
+        }
+      ]
+    },
+    {
       "username": "dev",
       "enabled": true,
+      "email": "dev@aql.local",
+      "emailVerified": true,
       "firstName": "Dev",
       "lastName": "User",
-      "email": "dev@example.com",
-      "emailVerified": true,
+      "realmRoles": [
+        "user",
+        "writer"
+      ],
       "credentials": [
         {
           "type": "password",
@@ -75,6 +177,136 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "username": "test",
+      "enabled": true,
+      "email": "test@aql.local",
+      "emailVerified": true,
+      "firstName": "Test",
+      "lastName": "User",
+      "realmRoles": [
+        "user",
+        "writer"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "prod",
+      "enabled": true,
+      "email": "prod@aql.local",
+      "emailVerified": true,
+      "firstName": "Prod",
+      "lastName": "User",
+      "realmRoles": [
+        "user",
+        "reader"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "prod",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "guest",
+      "enabled": true,
+      "email": "guest@aql.local",
+      "emailVerified": true,
+      "firstName": "Guest",
+      "lastName": "User",
+      "realmRoles": [
+        "guest",
+        "reader"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "guest",
+          "temporary": false
+        }
+      ]
     }
-  ]
+  ],
+  "components": {
+    "org.keycloak.storage.UserStorageProvider": [
+      {
+        "name": "openldap",
+        "providerId": "ldap",
+        "config": {
+          "enabled": [
+            "true"
+          ],
+          "priority": [
+            "0"
+          ],
+          "editMode": [
+            "READ_ONLY"
+          ],
+          "syncRegistrations": [
+            "false"
+          ],
+          "vendor": [
+            "other"
+          ],
+          "usernameLDAPAttribute": [
+            "uid"
+          ],
+          "rdnLDAPAttribute": [
+            "uid"
+          ],
+          "uuidLDAPAttribute": [
+            "entryUUID"
+          ],
+          "userObjectClasses": [
+            "inetOrgPerson, organizationalPerson"
+          ],
+          "connectionUrl": [
+            "ldaps://openldap:636"
+          ],
+          "usersDn": [
+            "ou=users,dc=aql,dc=local"
+          ],
+          "authType": [
+            "simple"
+          ],
+          "bindDn": [
+            "cn=admin,dc=aql,dc=local"
+          ],
+          "bindCredential": [
+            "admin"
+          ],
+          "searchScope": [
+            "1"
+          ],
+          "useTruststoreSpi": [
+            "ldapsOnly"
+          ],
+          "connectionPooling": [
+            "true"
+          ],
+          "pagination": [
+            "true"
+          ],
+          "importEnabled": [
+            "true"
+          ],
+          "startTls": [
+            "false"
+          ],
+          "trustEmail": [
+            "true"
+          ]
+        }
+      }
+    ]
+  }
 }

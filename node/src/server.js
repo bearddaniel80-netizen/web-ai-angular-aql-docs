@@ -1,12 +1,14 @@
 import express from "express";
 import cors from "cors";
 import { post_fastapi, delete_fastapi } from "./utils/fastapi.js";
+import { requireLogin, denyUsers } from "./middleware/requireUser.js";
 import { forwardFastapi } from "./middleware/forewardFastapi.js";
 import { upload, upload_to_fastapi } from "./utils/fastapi.js";
 
 const app = express();
 
 app.use(express.json());
+app.use("/api", requireLogin);
 app.use(cors());
 
 /*
@@ -59,7 +61,7 @@ app.get("/api/sources/list",
   forwardFastapi("/api/sources/list")
 );
 
-app.post("/api/uploads",   upload.single("file"),
+app.post("/api/uploads", denyUsers("guest", "prod"),  upload.single("file"),
   async (req, res) => {
     try {
       if (!req.file) {
@@ -73,7 +75,8 @@ app.post("/api/uploads",   upload.single("file"),
         req.file,
         {
           description: req.body.description,
-        }
+        },
+        { Authorization: req.headers.authorization }
       );
 
       res
@@ -90,6 +93,8 @@ app.post("/api/uploads",   upload.single("file"),
   }
 );
 if (process.env.RAG_ENABLED === "true") {
+    app.use("/api/rag", denyUsers("guest"));
+  app.get("/api/rag/status", forwardFastapi("/api/rag/status"));
   app.post("/api/rag/ask", async (req, res, next) => {
     try {
       const result = await post_fastapi("/api/rag/ask", { body: req.body });

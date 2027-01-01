@@ -1,0 +1,62 @@
+dn: ou=users,dc=aql,dc=local
+objectClass: organizationalUnit
+ou: users
+
+dn: ou=groups,dc=aql,dc=local
+objectClass: organizationalUnit
+ou: groups
+
+dn: uid=admin,ou=users,dc=aql,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+cn: Admin User
+sn: User
+givenName: Admin
+uid: admin
+mail: admin@aql.local
+userPassword: admin
+
+dn: uid=dev,ou=users,dc=aql,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+cn: Dev User
+sn: User
+givenName: Dev
+uid: dev
+mail: dev@aql.local
+userPassword: dev
+
+dn: uid=test,ou=users,dc=aql,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+cn: Test User
+sn: User
+givenName: Test
+uid: test
+mail: test@aql.local
+userPassword: test
+
+dn: uid=prod,ou=users,dc=aql,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+cn: Prod User
+sn: User
+givenName: Prod
+uid: prod
+mail: prod@aql.local
+userPassword: prod
+
+dn: uid=guest,ou=users,dc=aql,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+cn: Guest User
+sn: User
+givenName: Guest
+uid: guest
+mail: guest@aql.local
+userPassword: guest

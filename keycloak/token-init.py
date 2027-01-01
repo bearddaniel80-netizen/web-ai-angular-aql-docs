@@ -3,7 +3,7 @@
 import base64, hashlib, html, json, os, re, secrets, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
-PUBLIC = "http://localhost:8081"  # the hostname Keycloak puts in its URLs
+PUBLIC = "https://localhost"  # the hostname Keycloak puts in its URLs
 KC = os.environ.get("KC_URL", "http://keycloak:8080")
 MCP = os.environ.get("MCP_URL", "http://fastapi:8000/mcp")
 BASE = f"{KC}/realms/aql/protocol/openid-connect"

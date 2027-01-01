@@ -130,7 +130,8 @@ export async function delete_fastapi(
 export async function upload_to_fastapi(
   path,
   file,
-  fields = {}
+  fields = {},
+  extraHeaders = {}
 ) {
   const body = {
     filename: file.originalname,
@@ -147,6 +148,7 @@ export async function upload_to_fastapi(
         "X-Internal-Key": FASTAPI_INTERNAL_KEY,
         "Accept": "application/json",
         "Content-Type": "application/json",
+        ...extraHeaders
       },
 
       body: JSON.stringify(body),
