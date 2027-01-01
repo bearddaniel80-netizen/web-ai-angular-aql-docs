@@ -23,6 +23,7 @@ services:
   caddy:
     networks:
       - public
+      - backend
 
     build: ./caddy
 
@@ -72,6 +73,8 @@ services:
       MINIO_ENDPOINT: ${MINIO_ENDPOINT}
       MINIO_BUCKET: ${MINIO_BUCKET}
       RAG_ENABLED: ${RAG_ENABLED}
+      OAUTH_ISSUER: https://localhost/realms/aql
+      OAUTH_JWKS_URL: http://keycloak:8080/realms/aql/protocol/openid-connect/certs
 
     ports:
       - "4000"
@@ -93,7 +96,14 @@ services:
 
     command: server /data --console-address ":9001"
 
+    depends_on:
+      keycloak:
+        condition: service_healthy
+
     environment:
+      MINIO_IDENTITY_OPENID_CONFIG_URL: http://keycloak:8080/realms/aql/.well-known/openid-configuration
+      MINIO_IDENTITY_OPENID_CLIENT_ID: aql-web
+      MINIO_IDENTITY_OPENID_CLAIM_NAME: policy
       MINIO_ROOT_USER_FILE: /run/secrets/minio_root_user
       MINIO_ROOT_PASSWORD_FILE: /run/secrets/minio_root_password
 
@@ -164,8 +174,8 @@ services:
         condition: service_healthy
       postgres:
         condition: service_healthy
-      ollama-init:
-        condition: service_completed_successfully
+      ollama:
+        condition: service_started
 
     secrets:
       - fastapi_internal_key
@@ -194,7 +204,7 @@ services:
       GRADER_MODEL: llama3.2
       FALLBACK_MODEL: llama3.2
       OLLAMA_TIMEOUT: "300"
-      OAUTH_ISSUER: http://localhost:8081/realms/aql
+      OAUTH_ISSUER: https://localhost/realms/aql
       OAUTH_JWKS_URL: http://keycloak:8080/realms/aql/protocol/openid-connect/certs
       MCP_RESOURCE_URL: http://localhost:8000/mcp
       PGHOST: postgres
@@ -218,13 +228,53 @@ services:
       start_period: 10s
   
   # ==========================================================
+  # OPENLDAP
+  #
+  # User repository
+  # TLS encrypted
+  # Completely private.
+  # ==========================================================       
+
+  openldap:
+    <<: *private-network
+    build: ./openldap
+    image: osixia/openldap:1.5.0
+    hostname: openldap
+    environment:
+      LDAP_ORGANISATION: "AQL"
+      LDAP_DOMAIN: "aql.local"
+      LDAP_BASE_DN: "dc=aql,dc=local"
+      LDAP_ADMIN_PASSWORD: admin
+      LDAP_CONFIG_PASSWORD: config
+      LDAP_TLS: "true"
+      LDAP_TLS_CRT_FILENAME: "ldap.crt"
+      LDAP_TLS_KEY_FILENAME: "ldap.key"
+      LDAP_TLS_CA_CRT_FILENAME: "ca.crt"
+      LDAP_TLS_ENFORCE: "false"
+      LDAP_TLS_VERIFY_CLIENT: "try"
+    volumes:
+      - ldap_data:/var/lib/ldap
+      - ldap_config:/etc/ldap/slapd.d
+      - ./openldap/certs:/certs/ldap:ro
+    healthcheck:
+      test: ["CMD", "ldapsearch", "-x", "-H", "ldap://127.0.0.1:389", "-b", "dc=aql,dc=local", "-D", "cn=admin,dc=aql,dc=local", "-w", "admin", "-s", "base"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  # ==========================================================
   # KEYCLOAK
   #
   # OAuth identity provider
+  # TLS encrypted
   # Completely private.
   # ==========================================================       
   keycloak:
     <<: *private-network
+    depends_on:
+      openldap:
+        condition: service_healthy
     image: quay.io/keycloak/keycloak:26.4
     entrypoint: ["/bin/bash", "-c"]
     command:
@@ -234,8 +284,13 @@ services:
         KC_BOOTSTRAP_ADMIN_USERNAME="$$(cat /run/secrets/keycloak_root_user)";
         exec /opt/keycloak/bin/kc.sh start-dev --import-realm
     environment:
-      KC_HOSTNAME: http://localhost:8081
+      KC_HOSTNAME: https://localhost
+      KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
+      KC_SPI_TRUSTSTORE_FILE_FILE: /certs/ldap/truststore.jks
+      KC_SPI_TRUSTSTORE_FILE_PASSWORD: changeit
+      KC_SPI_TRUSTSTORE_FILE_HOSTNAME_VERIFICATION_POLICY: WILDCARD
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
     healthcheck:
       test:
         - CMD
@@ -256,11 +311,12 @@ services:
       - keycloak_root_password
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro
+      - ./openldap/certs:/certs/ldap:ro
   
   # ==========================================================
   # KEYCLOAK-INIT
   #
-  # Generates keycloak toke
+  # Generates keycloak token
   # Completely private.
   # ==========================================================     
   keycloak-init:
@@ -317,8 +373,8 @@ services:
   # ==========================================================
   # POSTGRES
   #
-  # SSL Enabled
   # Used to track audit history from mcp server
+  # TSL encrypted
   # Completely private.
   # ==========================================================
   postgres:
@@ -391,6 +447,8 @@ networks:
 volumes:
   caddy_data:
   caddy_config:
+  ldap_config:
+  ldap_data:
   minio_data:
   ollama_data:
   pg_ca:

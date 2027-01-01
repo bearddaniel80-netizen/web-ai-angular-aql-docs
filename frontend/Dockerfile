@@ -30,10 +30,6 @@ RUN cp -R /angular-lib/dialogs .
 
 RUN cp -R /angular-lib/dynamic-table .
 
-RUN cp -R /angular-lib/carousel .
-
-RUN cp -R /angular-lib/navigation .
-
 RUN cp -R /angular-lib/speech-textbox .
 
 RUN cp -R /angular-lib/views .

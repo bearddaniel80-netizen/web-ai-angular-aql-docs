@@ -1,11 +1,13 @@
 """HTTP endpoints for /api/rag."""
 import asyncio
 import uuid
+import json
+import urllib.request
 
 from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
-from ..ai import ai, gateway
+from ..ai import ai, gateway, rag
 from ..database import audit
 from ..security.api_key_check import verify_internal_key
 
@@ -21,6 +23,18 @@ class Question(BaseModel):
     question: str
     thread_id: str | None = None
 
+
+REQUIRED_MODELS = ("nomic-embed-text:latest", "llama3.2:latest", "llama3.2:1b")
+
+
+def _model_status() -> dict:
+    try:
+        with urllib.request.urlopen(f"{rag.OLLAMA_URL}/api/tags", timeout=3) as res:
+            have = {m["name"] for m in json.load(res)["models"]}
+    except OSError:  # Ollama isn't up yet
+        have = set()
+    missing = [m for m in REQUIRED_MODELS if m not in have]
+    return {"ready": not missing, "missing": missing}
 
 async def _record(question: str, answer: str) -> None:
     try:
@@ -60,6 +74,11 @@ async def history():
 async def clear_history():
     await asyncio.to_thread(audit.clear)
 
+
+
+@router.get("/status")
+async def status():
+    return await asyncio.to_thread(_model_status)
 
 def install(app: FastAPI) -> None:
     app.include_router(router)

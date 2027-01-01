@@ -1,0 +1,32 @@
+.login {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.login-card {
+  width: min(100%, 22rem);
+  padding: 1rem;
+}
+
+h1 {
+  margin: 0 0 1.5rem;
+  font: var(--mat-sys-headline-medium);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+button {
+  margin-top: 1rem;
+}
+
+.message {
+  margin: 0.5rem 0 0;
+  color: var(--mat-sys-error);
+}

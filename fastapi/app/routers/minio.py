@@ -6,7 +6,9 @@ from datetime import timedelta
 from pathlib import Path
 from fastapi import Header
 from fastapi import APIRouter
+from fastapi import HTTPException
 
+from minio.credentials import WebIdentityProvider
 from minio import Minio
 from minio.error import S3Error
 
@@ -14,13 +16,6 @@ MINIO_ACCESS_KEY = read_secret("minio_app_user")
 MINIO_SECRET_KEY = read_secret("minio_app_password")
 MINIO_BUCKET = os.environ["MINIO_BUCKET"]
 MINIO_ENDPOINT = "minio:9000"
-
-minio_client = Minio(
-    MINIO_ENDPOINT,
-    access_key=MINIO_ACCESS_KEY,
-    secret_key=MINIO_SECRET_KEY,
-    secure=False,
-)
 
 router = APIRouter()
 
@@ -32,6 +27,7 @@ router = APIRouter()
 def create_upload_url(
     file: UploadUrlRequest,
     x_internal_key: str | None = Header(default=None),
+    authorization: str | None = Header(default=None),
 ):
     verify_internal_key(x_internal_key)
     # Generate a unique object name.
@@ -41,6 +37,20 @@ def create_upload_url(
     # uploads/550e8400-e29b-41d4-a716-446655440000.pdf
 
     extension = ""
+    
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Sign in required")
+    token = authorization.removeprefix("Bearer ")
+
+    minio_client = Minio(
+        MINIO_ENDPOINT,
+        secure=False,
+        credentials=WebIdentityProvider(
+            jwt_provider_func=lambda: {"access_token": token},
+            sts_endpoint=f"http://{MINIO_ENDPOINT}",
+            duration_seconds=900,
+        ),
+    )
 
     if "." in file.filename:
         extension = "." + file.filename.split(".")[-1]
@@ -54,7 +64,7 @@ def create_upload_url(
         url = minio_client.presigned_put_object(
             bucket_name=MINIO_BUCKET,
             object_name=object_name,
-            expires=timedelta(days=1),
+            expires=timedelta(minutes=15),
         )
 
         return {
